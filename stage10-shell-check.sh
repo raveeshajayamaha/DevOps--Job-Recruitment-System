@@ -47,13 +47,22 @@ done
                 # CHECK NETWORK CONNECTION
                 # ==================================
 
-                is_connected() {
+                is_network_connected() {
+
+                    CONTAINER="$1"
+
+                    docker inspect "$CONTAINER" \
+                        --format '{{if index .NetworkSettings.Networks "'"${NETWORK}"'"}}CONNECTED{{end}}' \
+                        | grep -q '^CONNECTED$'
+                }
+
+                has_network_alias() {
 
                     CONTAINER="$1"
                     ALIAS="$2"
 
                     docker inspect "$CONTAINER" \
-                        --format '{{range $name, $network := .NetworkSettings.Networks}}{{if eq $name "'"${NETWORK}"'"}}{{if $network.IPAddress}}{{range $network.Aliases}}{{if eq . "'"${ALIAS}"'"}}CONNECTED{{end}}{{end}}{{end}}{{end}}{{end}}' \
+                        --format '{{range $name, $network := .NetworkSettings.Networks}}{{if eq $name "'"${NETWORK}"'"}}{{range $network.Aliases}}{{if eq . "'"${ALIAS}"'"}}CONNECTED{{end}}{{end}}{{end}}{{end}}' \
                         | grep -q '^CONNECTED$'
                 }
 
@@ -79,11 +88,17 @@ done
                         if docker container inspect "$ORIGINAL" \
                             >/dev/null 2>&1; then
 
-                            docker rm -f "$ORIGINAL" \
-                                >/dev/null 2>&1 || true
+                            if ! docker rm -f "$ORIGINAL" \
+                                >/dev/null 2>&1; then
+                                echo "ERROR: Could not remove failed container: ${ORIGINAL}"
+                                return 1
+                            fi
                         fi
 
-                        docker rename "$BACKUP" "$ORIGINAL" || return 1
+                        if ! docker rename "$BACKUP" "$ORIGINAL"; then
+                            echo "ERROR: Could not restore backup container: ${BACKUP}"
+                            return 1
+                        fi
                     fi
 
                     if ! docker container inspect "$ORIGINAL" \
@@ -93,12 +108,17 @@ done
                         return 1
                     fi
 
-                    if ! is_connected "$ORIGINAL" "$ALIAS"; then
+                    if ! is_network_connected "$ORIGINAL"; then
 
                         docker network connect \
                             --alias "$ALIAS" \
                             "$NETWORK" \
                             "$ORIGINAL" || return 1
+
+                    elif ! has_network_alias "$ORIGINAL" "$ALIAS"; then
+
+                        echo "ERROR: ${ORIGINAL} is connected but required alias ${ALIAS} is missing."
+                        return 1
                     fi
 
                     RUNNING=$(docker inspect "$ORIGINAL" \
@@ -262,7 +282,8 @@ done
                     exit 1
                 fi
 
-                if ! is_connected "job-recruitment-backend" "backend"; then
+                if ! is_network_connected "job-recruitment-backend" ||
+                    ! has_network_alias "job-recruitment-backend" "backend"; then
                     echo "ERROR: Backend network connection or alias is invalid."
                     exit 1
                 fi
@@ -276,7 +297,8 @@ done
                     exit 1
                 fi
 
-                if ! is_connected "job-recruitment-frontend-v2" "frontend"; then
+                if ! is_network_connected "job-recruitment-frontend-v2" ||
+                    ! has_network_alias "job-recruitment-frontend-v2" "frontend"; then
                     echo "ERROR: Frontend network connection or alias is invalid."
                     exit 1
                 fi
