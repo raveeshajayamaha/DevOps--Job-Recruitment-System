@@ -262,6 +262,20 @@ done
                 # PRE-DEPLOYMENT CHECKS
                 # ==================================
 
+                echo "Checking new Docker images..."
+
+                if ! docker image inspect "$BACKEND_IMAGE" >/dev/null 2>&1; then
+                    echo "ERROR: Backend image not found: $BACKEND_IMAGE"
+                    exit 1
+                fi
+
+                if ! docker image inspect "$FRONTEND_IMAGE" >/dev/null 2>&1; then
+                    echo "ERROR: Frontend image not found: $FRONTEND_IMAGE"
+                    exit 1
+                fi
+
+                echo "Both deployment images are available."
+
                 echo "Checking MongoDB..."
 
                 docker exec mongodb \
