@@ -1,4 +1,5 @@
-.admin-applications-summary { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.admin-application-status.interview { color:#805fd0; }.admin-application-status.interview>span { background:#805fd0; }
+.admin-dashboard[data-admin-theme="dark"] .admin-application-status.interview { color:#c0b1ff; }
 .admin-applications-summary .admin-stat-card { min-height:108px; align-items:center; padding:15px 17px; }
 .admin-applications-summary .admin-stat-icon { width:36px; height:36px; }
 .admin-applications-summary .admin-stat-value { margin-top:3px; }

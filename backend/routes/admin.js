@@ -53,8 +53,9 @@ async function list(res, model, filter, pagination, key, serialize, decorate = q
 }
 router.get('/dashboard', async (req, res) => {
   query(req, []);
-  const [users, jobs, applications, recent] = await Promise.all([
+  const [users, activeUsers, jobs, applications, recent] = await Promise.all([
     User.aggregate([{ $group: { _id: '$role', count: { $sum: 1 } } }]),
+    User.countDocuments({ $or: [{ status: 'active' }, { status: { $exists: false } }] }),
     Job.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
     Application.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
     ActivityLog.find().sort({ timestamp: -1, _id: -1 }).limit(10),
@@ -62,7 +63,7 @@ router.get('/dashboard', async (req, res) => {
   const counts = rows => Object.fromEntries(rows.map(row => [row._id, row.count]));
   const roles = counts(users), jobStatuses = counts(jobs), applicationCounts = counts(applications);
   const sum = rows => rows.reduce((n, row) => n + row.count, 0);
-  res.json({ success: true, dashboard: { totalUsers: sum(users), candidates: roles.candidate || 0,
+  res.json({ success: true, dashboard: { totalUsers: sum(users), activeUsers, candidates: roles.candidate || 0,
     recruiters: roles.recruiter || 0, admins: roles.admin || 0, totalJobs: sum(jobs), totalApplications: sum(applications),
     jobStatuses, applicationStatuses: applicationCounts, recentActivity: recent.map(activityValue) } });
 });
