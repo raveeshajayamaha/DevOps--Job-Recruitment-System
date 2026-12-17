@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useRef, useState } from "react";
-import { getAdminApplications, getAdminApplicationById, getAdminDashboard } from "../../services/adminService";
+import { getAdminApplications, getAdminApplicationById, getAdminDashboard, getCandidateResume } from "../../services/adminService";
 import AdminSidebar from "./AdminSidebar";
 import { useAdminTheme } from "./useAdminTheme";
 import "./dashboard.css";
@@ -50,12 +50,30 @@ function loadSummary(signal) {
 }
 
 function ApplicationDetails({ id }) {
+  const [downloadStatus, setDownloadStatus] = useState("idle");
   const load = useCallback((signal) => getAdminApplicationById(id, signal), [id]);
   const { data, failed, retry } = useAdminRequest(load);
   if (failed) return <p role="alert">Unable to load application details. <button type="button" className="admin-application-view" onClick={retry}>Retry</button></p>;
   if (!data) return <p role="status">Loading application details…</p>;
 
   const { application } = data;
+  const { resume, candidateId } = application;
+
+  async function downloadResume() {
+    setDownloadStatus("loading");
+    try {
+      const blob = await getCandidateResume(candidateId);
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = resume.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      setDownloadStatus("idle");
+    } catch {
+      setDownloadStatus("error");
+    }
+  }
+
   return <>
     <h2>{displayValue(application.candidateName)}</h2>
     <dl>
@@ -66,7 +84,15 @@ function ApplicationDetails({ id }) {
       <div><dt>Status</dt><dd><span className={`admin-application-status ${application.status}`}><span/>{displayValue(application.status)}</span></dd></div>
       <div><dt>Experience</dt><dd>{displayValue(application.experience)}</dd></div>
       <div><dt>Skills</dt><dd>{displayValue(application.skills)}</dd></div>
-      <div><dt>Resume</dt><dd>{displayValue(application.resume)}</dd></div>
+      <div><dt>Resume</dt><dd>
+        {resume?.available ? <>
+          {resume.name}{" "}
+          <button type="button" className="admin-application-view" disabled={downloadStatus === "loading"} onClick={downloadResume}>
+            {downloadStatus === "loading" ? "Downloading…" : "Download Resume"}
+          </button>
+          {downloadStatus === "error" && <p role="alert">Unable to download resume. Please try again.</p>}
+        </> : "No resume uploaded"}
+      </dd></div>
     </dl>
   </>;
 }
