@@ -56,6 +56,10 @@ export function getAdminApplicationById(id, signal) {
   return apiRequest(`/admin/applications/${encodeURIComponent(id)}`, { signal });
 }
 
+export function getCandidateResume(candidateId) {
+  return apiRequest(`/profile/resume/${encodeURIComponent(candidateId)}`, { responseType: 'blob' });
+}
+
 export function getAdminActivityLogs(filters = {}, signal) {
   return apiRequest(`/admin/activity-logs${queryString(filters)}`, { signal });
 }

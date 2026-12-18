@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Job, { jobTypes } from '../models/Job.js';
 import Application, { applicationStatuses } from '../models/Application.js';
+import Resume from '../models/Resume.js';
 import ActivityLog from '../models/ActivityLog.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 
@@ -41,7 +42,16 @@ function applicationValue(item) {
   return { id: item.id, candidateId: item.candidate?.id || '', candidateName: item.candidate ? `${item.candidate.firstName} ${item.candidate.lastName}` : 'Candidate unavailable',
     email: item.candidate?.email || '', jobTitle: item.job?.title || 'Job no longer available', company: item.job?.company || '',
     status: item.status, appliedDate: day(item.appliedDate), experience: item.candidate?.profile?.experience || '',
-    skills: (item.candidate?.profile?.skills || '').split(',').filter(Boolean), resume: '' };
+    skills: (item.candidate?.profile?.skills || '').split(',').filter(Boolean) };
+}
+async function applicationDetails(item) {
+  const application = applicationValue(item);
+  const resume = application.candidateId
+    ? await Resume.findOne({ owner: application.candidateId }).select('name size updatedAt')
+    : null;
+  return { ...application, resume: resume
+    ? { available: true, name: resume.name, size: resume.size, updatedAt: resume.updatedAt }
+    : null };
 }
 const activityValue = item => ({ id: item.id, actorId: String(item.actor || ''), actor: item.actorName,
   actorRole: item.actorRole, category: item.category, action: item.action, target: item.targetDescription || item.targetType,
@@ -53,8 +63,9 @@ async function list(res, model, filter, pagination, key, serialize, decorate = q
 }
 router.get('/dashboard', async (req, res) => {
   query(req, []);
-  const [users, jobs, applications, recent] = await Promise.all([
+  const [users, activeUsers, jobs, applications, recent] = await Promise.all([
     User.aggregate([{ $group: { _id: '$role', count: { $sum: 1 } } }]),
+    User.countDocuments({ $or: [{ status: 'active' }, { status: { $exists: false } }] }),
     Job.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
     Application.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
     ActivityLog.find().sort({ timestamp: -1, _id: -1 }).limit(10),
@@ -62,7 +73,7 @@ router.get('/dashboard', async (req, res) => {
   const counts = rows => Object.fromEntries(rows.map(row => [row._id, row.count]));
   const roles = counts(users), jobStatuses = counts(jobs), applicationCounts = counts(applications);
   const sum = rows => rows.reduce((n, row) => n + row.count, 0);
-  res.json({ success: true, dashboard: { totalUsers: sum(users), candidates: roles.candidate || 0,
+  res.json({ success: true, dashboard: { totalUsers: sum(users), activeUsers, candidates: roles.candidate || 0,
     recruiters: roles.recruiter || 0, admins: roles.admin || 0, totalJobs: sum(jobs), totalApplications: sum(applications),
     jobStatuses, applicationStatuses: applicationCounts, recentActivity: recent.map(activityValue) } });
 });
@@ -107,13 +118,13 @@ router.get('/activity-logs', async (req, res) => {
 });
 for (const [path, model, key, serialize, decorate] of [
   ['users', User, 'user', userValue, q => q], ['jobs', Job, 'job', jobValue, q => q],
-  ['applications', Application, 'application', applicationValue, populateApplication],
+  ['applications', Application, 'application', applicationDetails, populateApplication],
 ]) {
   router.get(`/${path}/:id`, async (req, res) => {
     if (!/^[a-f\d]{24}$/i.test(req.params.id) || !mongoose.isValidObjectId(req.params.id)) throw fail('Invalid ID');
     const item = await decorate(model.findById(req.params.id));
     if (!item) return res.status(404).json({ success: false, message: 'Record not found' });
-    res.json({ success: true, [key]: serialize(item) });
+    res.json({ success: true, [key]: await serialize(item) });
   });
 }
 export default router;
