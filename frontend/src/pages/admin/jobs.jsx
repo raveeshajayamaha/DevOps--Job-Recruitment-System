@@ -55,12 +55,12 @@ function Recruiter({ id }) {
 function JobDetails({ id }) {
   const load = useCallback((signal) => getAdminJobById(id, signal), [id]);
   const { data, failed, retry } = useAdminRequest(load);
-  if (failed) return <p role="alert">Unable to load job details. <button type="button" className="admin-job-view" onClick={retry}>Retry</button></p>;
-  if (!data) return <p role="status">Loading job details…</p>;
+  if (failed) return <p role="alert"><span id="admin-job-modal-title">Unable to load job details.</span> <button type="button" className="admin-job-view" onClick={retry}>Retry</button></p>;
+  if (!data) return <p role="status" id="admin-job-modal-title">Loading job details…</p>;
 
   const { job } = data;
   return <>
-    <h2>{job.title}</h2><p className="admin-job-modal-company">{job.company} · {job.location}</p><p className="admin-job-modal-description">{job.description}</p><dl>
+    <h2 id="admin-job-modal-title">{job.title}</h2><p className="admin-job-modal-company">{job.company} · {job.location}</p><p className="admin-job-modal-description">{job.description}</p><dl>
       <div><dt>Recruiter</dt><dd>{job.recruiter ? <Recruiter id={job.recruiter} /> : "Unavailable"}</dd></div>
       <div><dt>Job type</dt><dd>{job.jobType}</dd></div>
       <div><dt>Status</dt><dd>{job.status}</dd></div>
@@ -138,7 +138,7 @@ function AdminJobs() {
         <footer className="admin-footer">© 2026 JobRecruit <span>•</span> Admin job management</footer>
       </div>
     </main>
-    {selectedId && <div className="admin-job-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section ref={modalRef} tabIndex={-1} className="admin-job-modal" role="dialog" aria-modal="true" aria-labelledby="admin-job-modal-title"><button className="admin-job-modal-close" type="button" onClick={() => setSelectedId(null)} aria-label="Close details">×</button><p className="admin-eyebrow" id="admin-job-modal-title">Job details</p>
+    {selectedId && <div className="admin-job-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section ref={modalRef} tabIndex={-1} className="admin-job-modal" role="dialog" aria-modal="true" aria-labelledby="admin-job-modal-title"><button className="admin-job-modal-close" type="button" onClick={() => setSelectedId(null)} aria-label="Close details">×</button><p className="admin-eyebrow">Job details</p>
       <JobDetails id={selectedId} />
       <button className="admin-job-modal-done" type="button" onClick={() => setSelectedId(null)}>Close</button></section></div>}
   </div>;

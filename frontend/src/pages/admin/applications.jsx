@@ -53,8 +53,8 @@ function ApplicationDetails({ id }) {
   const [downloadStatus, setDownloadStatus] = useState("idle");
   const load = useCallback((signal) => getAdminApplicationById(id, signal), [id]);
   const { data, failed, retry } = useAdminRequest(load);
-  if (failed) return <p role="alert">Unable to load application details. <button type="button" className="admin-application-view" onClick={retry}>Retry</button></p>;
-  if (!data) return <p role="status">Loading application details…</p>;
+  if (failed) return <p role="alert"><span id="admin-application-modal-title">Unable to load application details.</span> <button type="button" className="admin-application-view" onClick={retry}>Retry</button></p>;
+  if (!data) return <p role="status" id="admin-application-modal-title">Loading application details…</p>;
 
   const { application } = data;
   const { resume, candidateId } = application;
@@ -75,7 +75,7 @@ function ApplicationDetails({ id }) {
   }
 
   return <>
-    <h2>{displayValue(application.candidateName)}</h2>
+    <h2 id="admin-application-modal-title">{displayValue(application.candidateName)}</h2>
     <dl>
       <div><dt>Email</dt><dd>{displayValue(application.email)}</dd></div>
       <div><dt>Job title</dt><dd>{displayValue(application.jobTitle)}</dd></div>
@@ -162,7 +162,7 @@ function AdminApplications() {
         <footer className="admin-footer">© 2026 JobRecruit <span>•</span> Admin application management</footer>
       </div>
     </main>
-    {selectedId && <div className="admin-application-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section ref={modalRef} tabIndex={-1} className="admin-application-modal" role="dialog" aria-modal="true" aria-labelledby="admin-application-modal-title"><button className="admin-application-modal-close" type="button" onClick={() => setSelectedId(null)} aria-label="Close details">×</button><p className="admin-eyebrow" id="admin-application-modal-title">APPLICATION DETAILS</p>
+    {selectedId && <div className="admin-application-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><section ref={modalRef} tabIndex={-1} className="admin-application-modal" role="dialog" aria-modal="true" aria-labelledby="admin-application-modal-title"><button className="admin-application-modal-close" type="button" onClick={() => setSelectedId(null)} aria-label="Close details">×</button><p className="admin-eyebrow">APPLICATION DETAILS</p>
       <ApplicationDetails id={selectedId} />
       <button className="admin-application-modal-done" type="button" onClick={() => setSelectedId(null)}>Close</button></section></div>}
   </div>;

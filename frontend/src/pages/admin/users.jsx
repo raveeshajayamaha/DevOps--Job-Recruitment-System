@@ -50,11 +50,11 @@ function UserDetails({ id }) {
   const { data, failed, retry } = useAdminRequest(load);
   const user = data?.user;
 
-  if (failed) return <p role="alert">Unable to load user details. <button className="admin-user-view" onClick={retry} type="button">Retry</button></p>;
-  if (!user) return <p role="status">Loading details…</p>;
+  if (failed) return <p role="alert"><span id="admin-user-modal-title">Unable to load user details.</span> <button className="admin-user-view" onClick={retry} type="button">Retry</button></p>;
+  if (!user) return <p role="status" id="admin-user-modal-title">Loading details…</p>;
 
   return <>
-    <h2>{user.name}</h2><p className="admin-user-modal-email">{user.email}</p>
+    <h2 id="admin-user-modal-title">{user.name}</h2><p className="admin-user-modal-email">{user.email}</p>
     <dl>
       <div><dt>Role</dt><dd>{label(user.role)}</dd></div>
       <div><dt>Status</dt><dd>{label(user.status)}</dd></div>
@@ -157,7 +157,7 @@ function AdminUsers() {
       {selectedId && <div className="admin-user-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
         <section ref={modalRef} tabIndex={-1} className="admin-user-modal" role="dialog" aria-modal="true" aria-labelledby="admin-user-modal-title">
           <button className="admin-user-modal-close" type="button" onClick={() => setSelectedId(null)} aria-label="Close details">×</button>
-          <p className="admin-eyebrow" id="admin-user-modal-title">Account details</p>
+          <p className="admin-eyebrow">Account details</p>
           <UserDetails id={selectedId} />
           <button className="admin-user-modal-done" type="button" onClick={() => setSelectedId(null)}>Close</button>
         </section>
