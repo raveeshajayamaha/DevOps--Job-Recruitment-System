@@ -36,7 +36,7 @@ function errorMessage(data, status) {
  * Object bodies are JSON encoded; the current session token is attached when present.
  */
 export async function apiRequest(path, options = {}) {
-  const { body, headers = {}, ...requestOptions } = options;
+  const { body, headers = {}, responseType, ...requestOptions } = options;
   const requestHeaders = new Headers(headers);
   const token = getStoredToken();
 
@@ -63,6 +63,7 @@ export async function apiRequest(path, options = {}) {
     throw new Error(NETWORK_ERROR_MESSAGE, { cause });
   }
 
+  if (response.ok && responseType === 'blob') return response.blob();
   const data = await readResponse(response);
   if (!response.ok || (data && typeof data === 'object' && data.success === false)) {
     const error = new Error(errorMessage(data, response.status));
